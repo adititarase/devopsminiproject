@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-mini-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: devops-mini-app
+  template:
+    metadata:
+      labels:
+        app: devops-mini-app
+    spec:
+      containers:
+      - name: app
+        image: devops-mini-app:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+          - containerPort: 3000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5

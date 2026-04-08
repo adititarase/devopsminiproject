@@ -1,0 +1,56 @@
+---
+- name: Deploy DevOps Mini App with Docker Compose
+  hosts: app
+  become: true
+  vars:
+    app_dir: /opt/devops-mini-app
+    compose_file: docker-compose.yml
+  tasks:
+    - name: Install Docker dependencies
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+        state: present
+        update_cache: true
+
+    - name: Ensure docker is installed
+      apt:
+        name:
+          - docker.io
+          - docker-compose-plugin
+        state: present
+
+    - name: Ensure docker service is running
+      service:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Ensure app directory exists
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy project files to server
+      copy:
+        src: "{{ playbook_dir }}/../"
+        dest: "{{ app_dir }}/"
+        mode: preserve
+
+    - name: Build and start app stack
+      command: docker compose up -d --build
+      args:
+        chdir: "{{ app_dir }}"
+
+    - name: Show running services
+      command: docker compose ps
+      args:
+        chdir: "{{ app_dir }}"
+      register: compose_ps
+
+    - name: Print compose status
+      debug:
+        var: compose_ps.stdout_lines
